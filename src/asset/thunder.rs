@@ -12,82 +12,30 @@ use tar::Archive;
 
 pub struct Asset {
     tmp_path: PathBuf,
-    filename: String,
-    // exist package path
-    package: Option<PathBuf>,
+    // Local Synology SPK package path
+    package: PathBuf,
 }
 
 impl Asset {
-    pub fn new(package: Option<PathBuf>) -> anyhow::Result<Self> {
+    pub fn new(package: PathBuf) -> anyhow::Result<Self> {
         let tmp_path = PathBuf::from("/tmp/xunlei_bin");
-        tmp_path
-            .exists()
-            .not()
-            .then(|| std::fs::create_dir_all(&tmp_path));
-        Ok(Asset {
-            tmp_path,
-            filename: format!("nasxunlei-DSM7-{}.spk", crate::constant::SUPPORT_ARCH),
-            package,
-        })
+        std::fs::create_dir_all(&tmp_path)?;
+        Ok(Asset { tmp_path, package })
     }
 
+    /// Extract the locally supplied Synology SPK package.
     pub fn init(&self) -> Result<()> {
-        match self.package {
-            Some(ref filepath) => {
-                // check filepath is exists
-                if !filepath.exists() {
-                    anyhow::bail!("package path: {} not found", filepath.display());
-                }
-
-                // check filepath is a file
-                let metadata = std::fs::metadata(filepath)?;
-                if !metadata.is_file() {
-                    anyhow::bail!("package path: {} must be a file", filepath.display());
-                }
-
-                Self::decompressor(&self.tmp_path, filepath)?;
-                Ok(())
-            }
-            None => {
-                let response =
-                    ureq::get(&format!("http://down.sandai.net/nas/{}", self.filename)).call()?;
-
-                let total_size = response.header("Content-Length").unwrap().parse::<u64>()?;
-
-                let pb = indicatif::ProgressBar::new(total_size);
-                pb.set_style(indicatif::ProgressStyle::with_template("{spinner:.green} [{elapsed_precise}] [{wide_bar:.cyan/blue}] {bytes}/{total_bytes} ({bytes_per_sec}, {eta})")?
-                .progress_chars("#>-"));
-
-                if !self.tmp_path.exists() {
-                    crate::util::create_dir_all(&self.tmp_path, 0o755)?;
-                }
-
-                let filepath = PathBuf::from(&self.tmp_path).join(&self.filename);
-
-                let mut downloaded = 0;
-                let mut buf = [0; 1024];
-                let mut reader = response.into_reader();
-                let mut output_file = std::fs::File::create(filepath.as_path())?;
-                loop {
-                    let n = reader.read(buf.as_mut())?;
-                    if n == 0 {
-                        break;
-                    }
-                    output_file.write_all(&buf[..n])?;
-                    let new = std::cmp::min(downloaded + (n as u64), total_size);
-                    downloaded = new;
-                    pb.set_position(new);
-                }
-                pb.finish_with_message("downloaded");
-                println!();
-
-                output_file.flush()?;
-                drop(output_file);
-
-                Self::decompressor(&self.tmp_path, &filepath)
-                    .context("There was an error extracting the download package")
-            }
+        if !self.package.exists() {
+            anyhow::bail!("package path: {} not found", self.package.display());
         }
+
+        let metadata = std::fs::metadata(&self.package)?;
+        if !metadata.is_file() {
+            anyhow::bail!("package path: {} must be a file", self.package.display());
+        }
+
+        Self::decompressor(&self.tmp_path, &self.package)
+            .context("There was an error extracting the local SPK package")
     }
 
     fn decompressor<T: AsRef<Path>>(dir: T, archive_path: T) -> Result<()> {
