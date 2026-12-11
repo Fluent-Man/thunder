@@ -53,7 +53,7 @@ pub struct InstallConfig {
     /// Thunder GID permission
     #[clap(short = 'G', long, env = "THUNDER_GID", default_value = "0")]
     gid: u32,
-    /// Install thunder from package
+    /// Path to a local Synology SPK package
     #[clap(required = true)]
     package: Option<PathBuf>,
     /// Thunder config directory
