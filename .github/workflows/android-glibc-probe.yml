@@ -1,0 +1,46 @@
+name: Android ARM64 glibc probe
+on:
+  push:
+    branches: [android-port]
+    paths:
+      - '.github/workflows/android-glibc-probe.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: android-port
+      - name: Install AArch64 cross compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
+      - name: Inspect bundled runtime and build probe
+        run: |
+          set -eux
+          mkdir -p out/lib
+          cp -av src/libc/aarch64/. out/lib/
+          file out/lib/*
+          readelf -h out/lib/ld-linux-aarch64.so.1
+          readelf -h out/lib/libc.so.6
+          cat > probe.c <<'EOF'
+          #include <stdio.h>
+          #include <gnu/libc-version.h>
+          int main(void) {
+              puts("ARM64 glibc dynamic execution works!");
+              printf("glibc version: %s\\n", gnu_get_libc_version());
+              return 0;
+          }
+          EOF
+          aarch64-linux-gnu-gcc -O2 probe.c -o out/glibc_probe \
+            -Wl,--dynamic-linker=/data/local/tmp/thunder-glibc-test/ld-linux-aarch64.so.1 \
+            -Lsrc/libc/aarch64 -Wl,-rpath,'$ORIGIN/lib' -Wl,-rpath-link,src/libc/aarch64
+          file out/glibc_probe
+          readelf -l out/glibc_probe | grep 'Requesting program interpreter'
+          readelf -d out/glibc_probe | grep NEEDED
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thunder-arm64-glibc-probe
+          path: out/
+          retention-days: 7
