@@ -16,7 +16,6 @@ anyhow = "1.0.75"
 rust-embed = "8.0.0"
 nix = { version = "0.26.2", features = ["mount", "signal", "user"]}
 rand = "0.8.5"
-ureq = "2.7.1"
 indicatif = "0.17.6"
 signal-hook = "0.3.17"
 clap = { version = "4.4.2", features = ["derive", "env"] }
