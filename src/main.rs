@@ -54,6 +54,7 @@ pub struct InstallConfig {
     #[clap(short = 'G', long, env = "THUNDER_GID", default_value = "0")]
     gid: u32,
     /// Install thunder from package
+    #[clap(required = true)]
     package: Option<PathBuf>,
     /// Thunder config directory
     #[clap(short, long, default_value = constant::DEFAULT_CONFIG_PATH)]
