@@ -29,13 +29,13 @@ jobs:
           #include <gnu/libc-version.h>
           int main(void) {
               puts("ARM64 glibc dynamic execution works!");
-              printf("glibc version: %s\\n", gnu_get_libc_version());
+              printf("glibc version: %s\n", gnu_get_libc_version());
               return 0;
           }
           EOF
           aarch64-linux-gnu-gcc -O2 probe.c -o out/glibc_probe \
             -Wl,--dynamic-linker=/data/local/tmp/thunder-glibc-test/ld-linux-aarch64.so.1 \
-            -Lsrc/libc/aarch64 -Wl,-rpath,'$ORIGIN/lib' -Wl,-rpath-link,src/libc/aarch64
+            -Wl,-rpath,'$ORIGIN/lib'
           file out/glibc_probe
           readelf -l out/glibc_probe | grep 'Requesting program interpreter'
           readelf -d out/glibc_probe | grep NEEDED
