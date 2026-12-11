@@ -82,7 +82,8 @@ impl Running for XunleiInstall {
         }
 
         // download xunlei binary
-        let xunlei = Asset::new(self.0.package)?;
+        let package = self.0.package.context("A local SPK package path is required")?;
+        let xunlei = Asset::new(package)?;
         xunlei.init()?;
         for file in xunlei.iter()? {
             let filename = file.as_str();
