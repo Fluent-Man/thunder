@@ -81,7 +81,7 @@ impl Running for XunleiInstall {
             util::chown(var_path, uid, gid)?;
         }
 
-        // download xunlei binary
+        // Extract binaries from the locally supplied SPK package
         let package = self.0.package.context("A local SPK package path is required")?;
         let xunlei = Asset::new(package)?;
         xunlei.init()?;
